@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>QuizLens - Settings & AI Configuration</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="logo-box">
+        <div class="logo-icon">✦</div>
+        <div>
+          <h1>QuizLens Settings</h1>
+          <p class="tagline">Configure AI vision engines, hotkeys, and transparent HUD behavior</p>
+        </div>
+      </div>
+      <button id="save-btn" class="btn btn-primary">Save Settings</button>
+    </header>
+
+    <div id="alert-banner" class="alert-banner" style="display: none;"></div>
+
+    <div class="grid">
+      <!-- Left Column: AI Providers -->
+      <section class="panel">
+        <h2>AI Vision Provider</h2>
+        <p class="section-desc">Select which vision model processes your exam and quiz questions.</p>
+
+        <div class="provider-tabs">
+          <button class="tab-btn active" data-tab="groq">Groq (100% Free)</button>
+          <button class="tab-btn" data-tab="openrouter">OpenRouter (Free)</button>
+          <button class="tab-btn" data-tab="gemini">Google Gemini</button>
+          <button class="tab-btn" data-tab="grok">xAI Grok (Vision)</button>
+          <button class="tab-btn" data-tab="ollama">Ollama (Local)</button>
+          <button class="tab-btn" data-tab="qwen">Alibaba Qwen</button>
+          <button class="tab-btn" data-tab="openai">OpenAI / Custom</button>
+        </div>
+
+        <!-- Groq (GroqCloud Free) Config -->
+        <div class="tab-content active" id="tab-groq">
+          <div class="form-group">
+            <label for="groq-key">Groq API Key (100% Free - No Card Required)</label>
+            <div class="input-with-button">
+              <input type="password" id="groq-key" placeholder="gsk_..." autocomplete="off">
+              <button type="button" class="btn-toggle-pwd" id="toggle-groq-pwd">👁</button>
+            </div>
+            <span class="hint">Get an instant free key from <a href="https://console.groq.com/keys" target="_blank">console.groq.com</a> (completely free, unlimited speed).</span>
+          </div>
+
+          <div class="form-group">
+            <label for="groq-model">Vision Model</label>
+            <select id="groq-model" class="form-control">
+              <option value="qwen/qwen3.8-27b">qwen/qwen3.8-27b (⚡ Free Multimodal Vision)</option>
+              <option value="meta-models/muse-spark-open">meta-models/muse-spark-open</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="groq-url">Base URL</label>
+            <input type="text" id="groq-url" value="https://api.groq.com/openai/v1">
+          </div>
+
+          <button class="btn btn-secondary" id="test-groq-btn">Test Groq Connection</button>
+          <div class="test-feedback" id="groq-test-feedback"></div>
+        </div>
+
+        <!-- OpenRouter (Free Models) Config -->
+        <div class="tab-content" id="tab-openrouter">
+          <div class="form-group">
+            <label for="openrouter-key">OpenRouter API Key (Free Tier Available)</label>
+            <div class="input-with-button">
+              <input type="password" id="openrouter-key" placeholder="sk-or-v1-..." autocomplete="off">
+              <button type="button" class="btn-toggle-pwd" id="toggle-openrouter-pwd">👁</button>
+            </div>
+            <span class="hint">Get a free key from <a href="https://openrouter.ai/keys" target="_blank">openrouter.ai/keys</a>. No credit card needed. Many models with <b>:free</b> suffix are 100% free.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="openrouter-model">Free Vision Model</label>
+            <select id="openrouter-model" class="form-control">
+              <option value="google/gemma-4-31b-it:free">google/gemma-4-31b-it:free (⚡ Recommended - Gemma 4 31B Free)</option>
+              <option value="google/gemma-4-26b-a4b-it:free">google/gemma-4-26b-a4b-it:free (⚡ Gemma 4 26B Free)</option>
+              <option value="nvidia/nemotron-3.5-super-vl:free">nvidia/nemotron-3.5-super-vl:free (👁 NVIDIA Vision Free)</option>
+              <option value="nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free">nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free (🧠 NVIDIA Reasoning Free)</option>
+              <option value="inclusionai/ling-3.2-flash:free">inclusionai/ling-3.2-flash:free (⚡ Ling Flash Free)</option>
+              <option value="particle-ai/particle-1:free">particle-ai/particle-1:free (Particle-1 Free)</option>
+              <option value="openrouter/free">openrouter/free (🔄 Auto-Select Free Model)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="openrouter-url">Base URL</label>
+            <input type="text" id="openrouter-url" value="https://openrouter.ai/api/v1">
+          </div>
+
+          <button class="btn btn-secondary" id="test-openrouter-btn">Test OpenRouter Connection</button>
+          <div class="test-feedback" id="openrouter-test-feedback"></div>
+        </div>
+
+        <!-- Gemini Config -->
+        <div class="tab-content" id="tab-gemini">
+          <div class="form-group">
+            <label for="gemini-key">Gemini API Key</label>
+            <div class="input-with-button">
+              <input type="password" id="gemini-key" placeholder="AIzaSy..." autocomplete="off">
+              <button type="button" class="btn-toggle-pwd" id="toggle-gemini-pwd">👁</button>
+            </div>
+            <span class="hint">Get a free Google Gemini API key from <a href="https://aistudio.google.com/apikey" target="_blank">Google AI Studio</a>.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="gemini-model">Gemini Model</label>
+            <select id="gemini-model" class="form-control">
+              <option value="gemini-1.5-flash">gemini-1.5-flash (⚡ Recommended - Global Free Tier)</option>
+              <option value="gemini-1.5-flash-latest">gemini-1.5-flash-latest</option>
+              <option value="gemini-2.0-flash">gemini-2.0-flash (Next-Gen Fast & Multimodal)</option>
+              <option value="gemini-1.5-pro">gemini-1.5-pro (High Reasoning & Accuracy)</option>
+              <option value="gemini-2.0-flash-lite">gemini-2.0-flash-lite</option>
+            </select>
+          </div>
+
+          <button class="btn btn-secondary" id="test-gemini-btn">Test Gemini Connection</button>
+          <div class="test-feedback" id="gemini-test-feedback"></div>
+        </div>
+
+        <!-- xAI Grok (Vision) Config -->
+        <div class="tab-content" id="tab-grok">
+          <div class="form-group">
+            <label for="grok-key">xAI Grok API Key</label>
+            <div class="input-with-button">
+              <input type="password" id="grok-key" placeholder="xai-..." autocomplete="off">
+              <button type="button" class="btn-toggle-pwd" id="toggle-grok-pwd">👁</button>
+            </div>
+            <span class="hint">Get your xAI API key from <a href="https://console.x.ai" target="_blank">console.x.ai</a>.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="grok-model">Grok Vision Model</label>
+            <select id="grok-model" class="form-control">
+              <option value="grok-4">grok-4 (⚡ Recommended - Multimodal Flagship)</option>
+              <option value="grok-4-fast">grok-4-fast (⚡ Fast Multimodal)</option>
+              <option value="grok-4.1">grok-4.1</option>
+              <option value="grok-4.7">grok-4.7</option>
+              <option value="grok-2-vision-latest">grok-2-vision-latest (Legacy)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="grok-url">Base URL</label>
+            <input type="text" id="grok-url" value="https://api.x.ai/v1">
+          </div>
+
+          <button class="btn btn-secondary" id="test-grok-btn">Test Grok Connection</button>
+          <div class="test-feedback" id="grok-test-feedback"></div>
+        </div>
+
+        <!-- Ollama Config -->
+        <div class="tab-content" id="tab-ollama">
+          <div class="form-group">
+            <label for="ollama-url">Ollama Server Base URL</label>
+            <input type="text" id="ollama-url" value="http://localhost:11434" placeholder="http://localhost:11434">
+            <span class="hint">Ensure Ollama is running locally (e.g. <code>ollama serve</code>).</span>
+          </div>
+
+          <div class="form-group">
+            <label for="ollama-model">Vision Model</label>
+            <input type="text" id="ollama-model" value="llava" placeholder="llava, llama3.2-vision, etc.">
+            <span class="hint">Requires a multimodal model: <code>ollama pull llava</code>.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="ollama-key">Ollama API Key (Optional)</label>
+            <input type="password" id="ollama-key" placeholder="Optional for remote protected instances">
+          </div>
+
+          <button class="btn btn-secondary" id="test-ollama-btn">Test Ollama Connection</button>
+          <div class="test-feedback" id="ollama-test-feedback"></div>
+        </div>
+
+        <!-- Qwen Config -->
+        <div class="tab-content" id="tab-qwen">
+          <div class="form-group">
+            <label for="qwen-key">DashScope API Key</label>
+            <input type="password" id="qwen-key" placeholder="sk-..." autocomplete="off">
+            <span class="hint">Alibaba Cloud DashScope API key.</span>
+          </div>
+
+          <div class="form-group">
+            <label for="qwen-url">Base URL</label>
+            <input type="text" id="qwen-url" value="https://dashscope-intl.aliyuncs.com/compatible-mode/v1">
+          </div>
+
+          <div class="form-group">
+            <label for="qwen-model">Model Name</label>
+            <input type="text" id="qwen-model" value="qwen-vl-max">
+          </div>
+
+          <button class="btn btn-secondary" id="test-qwen-btn">Test Qwen Connection</button>
+          <div class="test-feedback" id="qwen-test-feedback"></div>
+        </div>
+
+        <!-- OpenAI / Custom Config -->
+        <div class="tab-content" id="tab-openai">
+          <div class="form-group">
+            <label for="openai-key">OpenAI / Compatible API Key</label>
+            <input type="password" id="openai-key" placeholder="sk-..." autocomplete="off">
+          </div>
+
+          <div class="form-group">
+            <label for="openai-url">API Base URL</label>
+            <input type="text" id="openai-url" value="https://api.openai.com/v1">
+          </div>
+
+          <div class="form-group">
+            <label for="openai-model">Vision Model</label>
+            <input type="text" id="openai-model" value="gpt-4o-mini">
+          </div>
+
+          <button class="btn btn-secondary" id="test-openai-btn">Test OpenAI Connection</button>
+          <div class="test-feedback" id="openai-test-feedback"></div>
+        </div>
+      </section>
+
+      <!-- Right Column: Preferences & Shortcuts -->
+      <div class="side-column">
+        <!-- HUD Preferences -->
+        <section class="panel">
+          <h2>HUD Appearance & Behavior</h2>
+
+          <div class="pref-row">
+            <div>
+              <div class="pref-title">Auto-Copy Answer</div>
+              <div class="pref-desc">Instantly copies clean answer text to clipboard on solve</div>
+            </div>
+            <input type="checkbox" id="pref-auto-copy" class="switch">
+          </div>
+
+          <div class="pref-row">
+            <div>
+              <div class="pref-title">Ghost Mode Default</div>
+              <div class="pref-desc">Launch HUD with ultra-transparent borderless background</div>
+            </div>
+            <input type="checkbox" id="pref-ghost" class="switch">
+          </div>
+
+          <div class="pref-row-col">
+            <div class="pref-title-between">
+              <span>Default Opacity</span>
+              <span id="pref-opacity-display" class="highlight-val">90%</span>
+            </div>
+            <input type="range" id="pref-opacity" min="10" max="100" value="90" class="range-slider">
+          </div>
+
+          <div class="pref-row-col">
+            <div class="pref-title-between">
+              <span>Answer Font Size</span>
+              <span id="pref-font-display" class="highlight-val">13px</span>
+            </div>
+            <input type="range" id="pref-font-size" min="9" max="22" value="13" class="range-slider">
+          </div>
+        </section>
+
+        <!-- Shortcuts Card -->
+        <section class="panel">
+          <h2>Keyboard Shortcuts</h2>
+          <div class="shortcut-list">
+            <div class="shortcut-item">
+              <span>Toggle / Show HUD</span>
+              <span><kbd id="kbd-toggle-hud">Ctrl + Shift + H</kbd> <kbd>F2</kbd></span>
+            </div>
+            <div class="shortcut-item">
+              <span>Auto-Type Code (Bypass Paste)</span>
+              <kbd id="kbd-auto-type">Alt + Shift + V</kbd>
+            </div>
+            <div class="shortcut-item">
+              <span>Snip Question Area</span>
+              <kbd id="kbd-snip-solve">Ctrl + Shift + S</kbd>
+            </div>
+            <div class="shortcut-item">
+              <span>Capture Visible Tab</span>
+              <kbd id="kbd-fullscreen-solve">Ctrl + Shift + F</kbd>
+            </div>
+            <div class="shortcut-item">
+              <span>Cancel Snip Selection</span>
+              <kbd>Esc</kbd>
+            </div>
+            <div class="shortcut-item">
+              <span>One-Click Copy</span>
+              <span class="shortcut-detail">Click Answer Box</span>
+            </div>
+          </div>
+          <p class="section-desc" style="margin-top: 10px;">
+            Customize shortcuts anytime in Chrome at <code>chrome://extensions/shortcuts</code>.
+          </p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>

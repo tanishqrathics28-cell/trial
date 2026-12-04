@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>QuizLens Control</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="header">
+    <div class="logo">
+      <div class="logo-icon"></div>
+      <div>
+        <div class="title">QuizLens</div>
+        <div class="subtitle">AI Quiz & Exam HUD</div>
+      </div>
+    </div>
+    <button class="settings-btn" id="open-settings" title="Open Full Settings">⚙</button>
+  </div>
+
+  <div class="actions">
+    <button class="action-btn primary" id="btn-snip">
+      <span class="icon">✂</span>
+      <span>Snip Region</span>
+      <span class="shortcut" id="shortcut-snip">Ctrl+Shift+S</span>
+    </button>
+    <button class="action-btn secondary" id="btn-full">
+      <span class="icon">🖥</span>
+      <span>Full Page</span>
+      <span class="shortcut" id="shortcut-full">Ctrl+Shift+F</span>
+    </button>
+    <button class="action-btn secondary" id="btn-toggle-hud">
+      <span class="icon">👁</span>
+      <span>Toggle HUD</span>
+      <span class="shortcut" id="shortcut-toggle">Ctrl+Shift+H</span>
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="card-row">
+      <label for="provider-select">Active Engine</label>
+      <select id="provider-select" class="select-input">
+        <option value="groq">Groq (⚡ 100% Free)</option>
+        <option value="openrouter">OpenRouter (🆓 100% Free)</option>
+        <option value="grok">xAI Grok (🧠 Vision)</option>
+        <option value="gemini">Google Gemini</option>
+        <option value="ollama">Ollama (🔒 Local)</option>
+        <option value="qwen">Alibaba Qwen</option>
+        <option value="openai">OpenAI / Custom</option>
+      </select>
+    </div>
+
+    <div class="card-row" id="model-row">
+      <span class="label-text">Model</span>
+      <span class="badge" id="current-model-badge">qwen/qwen3.8-27b</span>
+    </div>
+
+    <div class="key-row">
+      <input type="password" id="quick-api-key" class="key-input" placeholder="Paste API key (gsk_... or xai-...)" autocomplete="off">
+      <button type="button" id="quick-save-key" class="key-save-btn">Save</button>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="card-row">
+      <label for="auto-copy-toggle">Auto-Copy Answer</label>
+      <input type="checkbox" id="auto-copy-toggle" class="toggle-switch">
+    </div>
+
+    <div class="card-row">
+      <label for="ghost-toggle">Ghost Transparency</label>
+      <input type="checkbox" id="ghost-toggle" class="toggle-switch">
+    </div>
+
+    <div class="card-row slider-row">
+      <div class="slider-label">
+        <span>HUD Opacity</span>
+        <span id="opacity-val">90%</span>
+      </div>
+      <input type="range" id="opacity-slider" min="10" max="100" value="90" class="range-input">
+    </div>
+  </div>
+
+  <div class="footer">
+    <span id="status-message">Ready</span>
+    <a href="#" id="options-link">Configure API Keys →</a>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
