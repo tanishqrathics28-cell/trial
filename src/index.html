@@ -81,6 +81,39 @@
       </div>
     </section>
 
+    <section class="keys-panel" aria-labelledby="keys-heading">
+      <div class="keys-header">
+        <div>
+          <h2 id="keys-heading" class="keys-title">Saved Keys</h2>
+          <p class="keys-subtitle">Store tokens or keys for quick one-click copying.</p>
+        </div>
+        <span id="keys-storage-note" class="keys-storage-note">Loading…</span>
+      </div>
+
+      <form id="key-form" class="key-form">
+        <label for="key-label-input" class="visually-hidden">Key label (optional)</label>
+        <input
+          id="key-label-input"
+          type="text"
+          maxlength="120"
+          placeholder="Label (optional, e.g. Gemini API Key)"
+          autocomplete="off"
+        >
+        <label for="key-value-input" class="visually-hidden">Key value</label>
+        <input
+          id="key-value-input"
+          type="text"
+          required
+          placeholder="Paste key or token…"
+          autocomplete="off"
+          spellcheck="false"
+        >
+        <button id="key-save-btn" type="submit" class="btn btn-primary key-save-btn">Save key</button>
+      </form>
+
+      <ul id="keys-list" class="keys-list" aria-live="polite"></ul>
+    </section>
+
     <section class="toolbar" aria-label="Filter and sort files">
       <search class="search-box">
         <label for="search-input" class="visually-hidden">Filter files by name or path</label>

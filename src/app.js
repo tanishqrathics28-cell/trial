@@ -15,10 +15,17 @@ const statCount = document.getElementById('stat-count');
 const statSize = document.getElementById('stat-size');
 const statusBanner = document.getElementById('status-banner');
 const buildTimeEl = document.getElementById('build-time');
+const keyForm = document.getElementById('key-form');
+const keyLabelInput = document.getElementById('key-label-input');
+const keyValueInput = document.getElementById('key-value-input');
+const keySaveBtn = document.getElementById('key-save-btn');
+const keysListEl = document.getElementById('keys-list');
+const keysStorageNote = document.getElementById('keys-storage-note');
 
 const DEFAULT_DROPZONE_TITLE = 'Drag and drop files or folders here';
 const MULTIPART_THRESHOLD_BYTES = 5 * 1024 * 1024;
 const IGNORED_SYSTEM_FILES = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
+const LOCAL_KEYS_STORAGE_KEY = 'aird.savedKeys.v1';
 
 const numberFormatter = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 const dateFormatter = new Intl.DateTimeFormat(undefined, {
@@ -27,6 +34,9 @@ const dateFormatter = new Intl.DateTimeFormat(undefined, {
 });
 
 let allFiles = [];
+let savedKeys = [];
+let keysUseBlob = false;
+const revealedKeyIds = new Set();
 let isUploading = false;
 let dragDepth = 0;
 
@@ -125,20 +135,15 @@ function createFileRow(file) {
   copyBtn.className = 'btn';
   copyBtn.textContent = 'Copy link';
   copyBtn.setAttribute('aria-label', `Copy direct download link for ${file.name}`);
-  copyBtn.addEventListener('click', async () => {
+  copyBtn.addEventListener('click', () => {
     const absoluteUrl = new URL(downloadHref, window.location.href).href;
-    try {
-      await navigator.clipboard.writeText(absoluteUrl);
-      copyBtn.textContent = 'Copied';
-      copyBtn.classList.add('btn-copied');
-      statusBanner.textContent = `Copied download link for ${file.name}.`;
-      setTimeout(() => {
-        copyBtn.textContent = 'Copy link';
-        copyBtn.classList.remove('btn-copied');
-      }, 2000);
-    } catch {
-      statusBanner.textContent = `Direct URL: ${absoluteUrl}`;
-    }
+    copyWithFeedback(
+      absoluteUrl,
+      copyBtn,
+      'Copy link',
+      `Copied download link for ${file.name}.`,
+      `Direct URL: ${absoluteUrl}`,
+    );
   });
 
   const downloadLink = document.createElement('a');
@@ -433,5 +438,238 @@ folderInput.addEventListener('change', () => {
 
 searchInput.addEventListener('input', () => renderFiles(true));
 sortSelect.addEventListener('change', () => renderFiles(true));
+keyForm.addEventListener('submit', handleSaveKey);
+
+/**
+ * Copies text to the clipboard with temporary button feedback.
+ * @param {string} text
+ * @param {HTMLButtonElement} button
+ * @param {string} defaultLabel
+ * @param {string} successMessage
+ * @param {string} fallbackMessage
+ */
+async function copyWithFeedback(text, button, defaultLabel, successMessage, fallbackMessage) {
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = 'Copied';
+    button.classList.add('btn-copied');
+    statusBanner.textContent = successMessage;
+    setTimeout(() => {
+      button.textContent = defaultLabel;
+      button.classList.remove('btn-copied');
+    }, 2000);
+  } catch {
+    statusBanner.textContent = fallbackMessage;
+  }
+}
+
+function maskKeyValue(value) {
+  if (value.length <= 8) return '•'.repeat(value.length);
+  return `${value.slice(0, 4)}••••••••${value.slice(-4)}`;
+}
+
+function readLocalKeys() {
+  try {
+    const raw = localStorage.getItem(LOCAL_KEYS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((item) => item && typeof item.id === 'string' && typeof item.value === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalKeys(keys) {
+  try {
+    localStorage.setItem(LOCAL_KEYS_STORAGE_KEY, JSON.stringify(keys));
+  } catch {
+    statusBanner.textContent = 'Could not save key to browser storage.';
+  }
+}
+
+function createKeyItem(item) {
+  const li = document.createElement('li');
+  li.className = 'key-item';
+
+  const displayLabel = item.label || 'Saved key';
+  const isRevealed = revealedKeyIds.has(item.id);
+
+  const main = document.createElement('div');
+  main.className = 'key-item-main';
+
+  const meta = document.createElement('div');
+  meta.className = 'key-item-meta';
+
+  const labelEl = document.createElement('span');
+  labelEl.className = 'key-item-label';
+  labelEl.textContent = displayLabel;
+
+  const dateEl = document.createElement('time');
+  dateEl.className = 'key-item-date';
+  dateEl.dateTime = item.createdAt;
+  dateEl.textContent = dateFormatter.format(new Date(item.createdAt));
+
+  meta.append(labelEl, dateEl);
+
+  const valueEl = document.createElement('code');
+  valueEl.className = 'key-item-value';
+  valueEl.textContent = isRevealed ? item.value : maskKeyValue(item.value);
+
+  main.append(meta, valueEl);
+
+  const actions = document.createElement('div');
+  actions.className = 'action-group';
+
+  const toggleBtn = document.createElement('button');
+  toggleBtn.type = 'button';
+  toggleBtn.className = 'btn';
+  toggleBtn.textContent = isRevealed ? 'Hide' : 'Show';
+  toggleBtn.setAttribute('aria-label', `${isRevealed ? 'Hide' : 'Show'} ${displayLabel}`);
+  toggleBtn.addEventListener('click', () => {
+    if (revealedKeyIds.has(item.id)) {
+      revealedKeyIds.delete(item.id);
+    } else {
+      revealedKeyIds.add(item.id);
+    }
+    renderKeys();
+  });
+
+  const copyBtn = document.createElement('button');
+  copyBtn.type = 'button';
+  copyBtn.className = 'btn btn-primary';
+  copyBtn.textContent = 'Copy';
+  copyBtn.setAttribute('aria-label', `Copy ${displayLabel}`);
+  copyBtn.addEventListener('click', () => {
+    copyWithFeedback(
+      item.value,
+      copyBtn,
+      'Copy',
+      `Copied ${displayLabel} to clipboard.`,
+      'Clipboard unavailable — click Show to copy manually.',
+    );
+  });
+
+  const deleteBtn = document.createElement('button');
+  deleteBtn.type = 'button';
+  deleteBtn.className = 'btn btn-danger';
+  deleteBtn.textContent = 'Delete';
+  deleteBtn.setAttribute('aria-label', `Delete ${displayLabel}`);
+  deleteBtn.addEventListener('click', () => handleDeleteKey(item, deleteBtn));
+
+  actions.append(toggleBtn, copyBtn, deleteBtn);
+  li.append(main, actions);
+  return li;
+}
+
+function renderKeys() {
+  if (savedKeys.length === 0) {
+    const empty = document.createElement('li');
+    empty.className = 'keys-empty';
+    empty.textContent = 'No keys saved yet. Paste a key above to save it.';
+    keysListEl.replaceChildren(empty);
+    return;
+  }
+
+  keysListEl.replaceChildren(...savedKeys.map(createKeyItem));
+}
+
+async function loadKeys() {
+  const data = await fetchJsonOptional('/api/keys');
+  if (data?.blobEnabled) {
+    keysUseBlob = true;
+    savedKeys = Array.isArray(data.keys) ? data.keys : [];
+    keysStorageNote.textContent = 'Synced in Vercel Blob';
+  } else {
+    keysUseBlob = false;
+    savedKeys = readLocalKeys();
+    keysStorageNote.textContent = 'Saved in this browser';
+  }
+  renderKeys();
+}
+
+async function handleSaveKey(event) {
+  event.preventDefault();
+  const value = keyValueInput.value.trim();
+  const label = keyLabelInput.value.trim();
+  if (!value) {
+    statusBanner.textContent = 'Enter a key value before saving.';
+    return;
+  }
+
+  keySaveBtn.disabled = true;
+  keySaveBtn.textContent = 'Saving…';
+
+  try {
+    let created;
+    if (keysUseBlob) {
+      const response = await fetch('/api/keys', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ label, value }),
+        signal: AbortSignal.timeout(10_000),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok || !payload.key) {
+        throw new Error(payload.error ?? `HTTP ${response.status}`);
+      }
+      created = payload.key;
+    } else {
+      created = {
+        id: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        label,
+        value,
+        createdAt: new Date().toISOString(),
+      };
+      writeLocalKeys([created, ...savedKeys]);
+    }
+
+    savedKeys = [created, ...savedKeys];
+    keyLabelInput.value = '';
+    keyValueInput.value = '';
+    renderKeys();
+    statusBanner.textContent = `Saved ${created.label || 'key'}.`;
+  } catch (err) {
+    statusBanner.textContent =
+      err instanceof Error ? `Save failed: ${err.message}` : 'Failed to save key.';
+  } finally {
+    keySaveBtn.disabled = false;
+    keySaveBtn.textContent = 'Save key';
+  }
+}
+
+async function handleDeleteKey(item, button) {
+  button.disabled = true;
+  button.textContent = 'Deleting…';
+
+  try {
+    if (keysUseBlob) {
+      const deleteUrl = new URL('/api/keys', window.location.origin);
+      deleteUrl.searchParams.set('id', item.id);
+      const response = await fetch(deleteUrl, {
+        method: 'DELETE',
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(payload.error ?? `HTTP ${response.status}`);
+      }
+    } else {
+      writeLocalKeys(savedKeys.filter((entry) => entry.id !== item.id));
+    }
+
+    revealedKeyIds.delete(item.id);
+    savedKeys = savedKeys.filter((entry) => entry.id !== item.id);
+    renderKeys();
+    statusBanner.textContent = `Deleted ${item.label || 'key'}.`;
+  } catch (err) {
+    button.disabled = false;
+    button.textContent = 'Delete';
+    statusBanner.textContent =
+      err instanceof Error ? `Delete failed: ${err.message}` : 'Failed to delete key.';
+  }
+}
 
 loadFiles(true);
+loadKeys();

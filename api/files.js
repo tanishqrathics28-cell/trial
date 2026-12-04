@@ -14,6 +14,7 @@ export async function GET() {
     while (hasMore) {
       const page = await list({ limit: 1000, cursor });
       for (const blob of page.blobs) {
+        if (blob.pathname.startsWith('__aird_keys__/')) continue;
         const name = path.posix.basename(blob.pathname);
         const ext = path.posix.extname(name).toLowerCase().replace(/^\./, '') || 'file';
         blobs.push({
