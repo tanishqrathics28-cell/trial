@@ -35,6 +35,7 @@ const dateFormatter = new Intl.DateTimeFormat(undefined, {
 
 let allFiles = [];
 let savedKeys = [];
+let envKeys = [];
 let keysUseBlob = false;
 const revealedKeyIds = new Set();
 let isUploading = false;
@@ -506,12 +507,20 @@ function createKeyItem(item) {
   labelEl.className = 'key-item-label';
   labelEl.textContent = displayLabel;
 
-  const dateEl = document.createElement('time');
-  dateEl.className = 'key-item-date';
-  dateEl.dateTime = item.createdAt;
-  dateEl.textContent = dateFormatter.format(new Date(item.createdAt));
+  meta.append(labelEl);
 
-  meta.append(labelEl, dateEl);
+  if (item.createdAt) {
+    const dateEl = document.createElement('time');
+    dateEl.className = 'key-item-date';
+    dateEl.dateTime = item.createdAt;
+    dateEl.textContent = dateFormatter.format(new Date(item.createdAt));
+    meta.append(dateEl);
+  } else if (item.source === 'env') {
+    const badgeEl = document.createElement('span');
+    badgeEl.className = 'key-item-date';
+    badgeEl.textContent = 'Vercel Env';
+    meta.append(badgeEl);
+  }
 
   const valueEl = document.createElement('code');
   valueEl.className = 'key-item-value';
@@ -551,20 +560,23 @@ function createKeyItem(item) {
     );
   });
 
-  const deleteBtn = document.createElement('button');
-  deleteBtn.type = 'button';
-  deleteBtn.className = 'btn btn-danger';
-  deleteBtn.textContent = 'Delete';
-  deleteBtn.setAttribute('aria-label', `Delete ${displayLabel}`);
-  deleteBtn.addEventListener('click', () => handleDeleteKey(item, deleteBtn));
-
-  actions.append(toggleBtn, copyBtn, deleteBtn);
+  actions.append(toggleBtn, copyBtn);
+  if (item.source !== 'env') {
+    const deleteBtn = document.createElement('button');
+    deleteBtn.type = 'button';
+    deleteBtn.className = 'btn btn-danger';
+    deleteBtn.textContent = 'Delete';
+    deleteBtn.setAttribute('aria-label', `Delete ${displayLabel}`);
+    deleteBtn.addEventListener('click', () => handleDeleteKey(item, deleteBtn));
+    actions.append(deleteBtn);
+  }
   li.append(main, actions);
   return li;
 }
 
 function renderKeys() {
-  if (savedKeys.length === 0) {
+  const allKeys = [...savedKeys, ...envKeys];
+  if (allKeys.length === 0) {
     const empty = document.createElement('li');
     empty.className = 'keys-empty';
     empty.textContent = 'No keys saved yet. Paste a key above to save it.';
@@ -572,19 +584,22 @@ function renderKeys() {
     return;
   }
 
-  keysListEl.replaceChildren(...savedKeys.map(createKeyItem));
+  keysListEl.replaceChildren(...allKeys.map(createKeyItem));
 }
 
 async function loadKeys() {
   const data = await fetchJsonOptional('/api/keys');
+  envKeys = Array.isArray(data?.envKeys) ? data.envKeys : [];
+
   if (data?.blobEnabled) {
     keysUseBlob = true;
     savedKeys = Array.isArray(data.keys) ? data.keys : [];
-    keysStorageNote.textContent = 'Synced in Vercel Blob';
+    keysStorageNote.textContent = envKeys.length > 0 ? 'Vercel Env + Blob' : 'Synced in Vercel Blob';
   } else {
     keysUseBlob = false;
     savedKeys = readLocalKeys();
-    keysStorageNote.textContent = 'Saved in this browser';
+    keysStorageNote.textContent =
+      envKeys.length > 0 ? 'Vercel Env + this browser' : 'Saved in this browser';
   }
   renderKeys();
 }

@@ -21,9 +21,57 @@ async function listKeyBlobs(prefix = KEYS_PREFIX) {
   return blobs;
 }
 
+function readEnvKeys() {
+  const entries = [];
+  const namedVars = [
+    {
+      id: 'env-openrouter',
+      label: 'OpenRouter API',
+      value: process.env.OPENROUTER_API_KEY ?? process.env.OPENROUTER_KEY,
+    },
+    {
+      id: 'env-groq',
+      label: 'Grok API',
+      value: process.env.GROQ_API_KEY ?? process.env.GROQ_KEY ?? process.env.GROK_API_KEY,
+    },
+  ];
+
+  for (const entry of namedVars) {
+    const trimmed = typeof entry.value === 'string' ? entry.value.trim() : '';
+    if (trimmed) {
+      entries.push({ id: entry.id, label: entry.label, value: trimmed, source: 'env' });
+    }
+  }
+
+  if (process.env.HARDCODED_KEYS_JSON) {
+    try {
+      const parsed = JSON.parse(process.env.HARDCODED_KEYS_JSON);
+      if (Array.isArray(parsed)) {
+        parsed.forEach((item, index) => {
+          const val = typeof item?.value === 'string' ? item.value.trim() : '';
+          if (val) {
+            entries.push({
+              id: `env-json-${index}`,
+              label: typeof item?.label === 'string' ? item.label.trim() : '',
+              value: val,
+              source: 'env',
+            });
+          }
+        });
+      }
+    } catch {
+      // Ignore malformed HARDCODED_KEYS_JSON
+    }
+  }
+
+  return entries;
+}
+
 export async function GET() {
+  const envKeys = readEnvKeys();
+
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
-    return Response.json({ blobEnabled: false, keys: [] }, { headers: NO_STORE_HEADERS });
+    return Response.json({ blobEnabled: false, envKeys, keys: [] }, { headers: NO_STORE_HEADERS });
   }
 
   try {
@@ -55,7 +103,7 @@ export async function GET() {
       .filter(Boolean)
       .toSorted((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 
-    return Response.json({ blobEnabled: true, keys }, { headers: NO_STORE_HEADERS });
+    return Response.json({ blobEnabled: true, envKeys, keys }, { headers: NO_STORE_HEADERS });
   } catch (error) {
     return Response.json(
       { error: error instanceof Error ? error.message : 'Failed to load saved keys.' },
